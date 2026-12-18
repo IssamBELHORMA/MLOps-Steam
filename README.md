@@ -342,6 +342,15 @@ est listé sous **Logged models**, pas dans l'onglet Artifacts.
   - Solution : `skops_trusted_types=["sklearn.tree._tree.Tree"]` dans
     `log_model`.
 
+- **Erreur** : après un `git clone`, `dvc status` signale `src/*.py` comme
+  `modified` et `dvc repro` rejoue tout le pipeline.
+  - Contexte : Windows avec `core.autocrlf=true`.
+  - Cause : Git extrait les fichiers en CRLF, alors que les hash de
+    `dvc.lock` ont été calculés sur les fichiers en LF. DVC hache les octets
+    bruts.
+  - Solution : fichier `.gitattributes` (`* text=auto eol=lf`), qui impose LF
+    à l'extraction quelle que soit la configuration Git locale.
+
 ## 10. Répartition des tâches
 
 | Membre | Briques |

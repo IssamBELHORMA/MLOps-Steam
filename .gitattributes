@@ -1,0 +1,4 @@
+# Fins de ligne LF partout : les hash de dvc.lock restent valides quel que soit core.autocrlf
+* text=auto eol=lf
+*.png binary
+*.pkl binary
