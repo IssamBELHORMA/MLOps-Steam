@@ -295,3 +295,74 @@ print(model.predict(X))
 Dans l'UI MLflow 3, le registre se trouve dans la barre latérale gauche,
 sous **Model registry** (http://127.0.0.1:5000/#/models). Le modèle d'un run
 est listé sous **Logged models**, pas dans l'onglet Artifacts.
+
+## 8. Commandes DVC essentielles
+
+- `dvc init` : initialise DVC dans un dépôt Git (crée `.dvc/` et `.dvcignore`).
+- `dvc remote add` : déclare un stockage distant (dossier local, S3, GDrive…)
+  où pousser les données. `-d` en fait le remote par défaut.
+- `dvc remote list` : affiche les remotes configurés (nom et URL).
+- `dvc add` : met un fichier ou un dossier sous suivi DVC. Il le copie dans le
+  cache, crée le fichier `.dvc` (hash) et l'ajoute au `.gitignore`.
+- `dvc push` : envoie les données du cache local vers le remote.
+- `dvc pull` : récupère depuis le remote les données qui correspondent aux
+  fichiers `.dvc` et à `dvc.lock` du commit courant.
+- `dvc status` : indique ce qui a changé (données, code, paramètres) par
+  rapport à ce qui est enregistré, donc ce qui n'est plus à jour.
+- `dvc repro` : exécute le pipeline `dvc.yaml` en ne rejouant que les étapes
+  dont une dépendance, un paramètre ou une sortie a changé, puis met à jour
+  `dvc.lock`.
+- `dvc dag` : affiche le graphe des étapes du pipeline et leurs dépendances.
+- `dvc metrics show` : affiche les métriques déclarées (`metrics.json`).
+- `dvc metrics diff` : compare les métriques de l'espace de travail à celles
+  d'un commit (par défaut `HEAD`).
+
+## 9. Dépannage
+
+- **Erreur** : `README.md` illisible sur GitHub (caractères espacés) et `sed`
+  sans effet sur le fichier.
+  - Contexte : README initial créé sous PowerShell avec `echo "# MLOps-Steam" > README.md`.
+  - Cause : Windows PowerShell 5.1 écrit en UTF-16 LE avec `>`.
+  - Solution : réécrire le fichier en UTF-8. Sous PowerShell, utiliser
+    `Out-File -Encoding utf8` ou `Set-Content -Encoding utf8`.
+
+- **Erreur** : `.dvc/config` contient
+  `C:/Users/<user>/AppData/Local/Temp/dvc-storage` au lieu de `/tmp/dvc-storage`.
+  - Contexte : `dvc remote add -d local /tmp/dvc-storage` lancé depuis Git Bash.
+  - Cause : Git Bash (MSYS) convertit automatiquement les chemins `/tmp/...`
+    passés aux programmes Windows.
+  - Solution :
+    `MSYS_NO_PATHCONV=1 dvc remote modify local url /tmp/dvc-storage`.
+
+- **Erreur** : `UntrustedTypesFoundException` (skops) lors du
+  `mlflow.sklearn.log_model`.
+  - Contexte : enregistrement d'un RandomForest avec MLflow 3.
+  - Cause : MLflow 3 sérialise les modèles scikit-learn avec skops, qui refuse
+    les types non déclarés comme sûrs.
+  - Solution : `skops_trusted_types=["sklearn.tree._tree.Tree"]` dans
+    `log_model`.
+
+## 10. Répartition des tâches
+
+| Membre | Briques |
+|---|---|
+| BELHORMA Issam | dépôt Git et structure, données (API Kaggle), DVC (remote, versionnage, pipeline, reproductibilité), déploiement (prévu) |
+| SOUAL Zakaria | préparation des données et modélisation (`prepare` / `train` / `evaluate`), MLflow (runs, comparaison, registre, alias), monitoring (prévu) |
+
+Le détail et les points de contact sont dans `fiche_projet.md`.
+
+## 11. Journal de bord
+
+- Version de DVC : 3.67.1 ; MLflow : 3.18.2 ; Python : 3.13
+- Date de téléchargement du dataset : 18/12/2026
+- Taille du CSV : 27 076 lignes (en-tête comprise), soit 27 075 jeux × 18 colonnes
+- Jeux retenus après filtrage (≥ 10 avis) : 20 511 (train 16 408 / test 4 103)
+- Remote configuré (nom, chemin) : `local` → `/tmp/dvc-storage` (remote par défaut)
+- Hash DVC du dataset : md5 `d24edebcee1b14996471fc75782cb597` (5 815 053 octets)
+- Hash DVC du modèle : produit par l'étape `train` du pipeline (hash dans `dvc.lock`)
+- Commande unique de reproduction du pipeline : `dvc repro`
+- Métrique principale retenue : RMSE (seuil : RMSE ≤ 17,2, soit 10 % sous la baseline à 19,07)
+- Paramètre modifié pour la démonstration DVC : `train.n_estimators` 200 → 400 (puis retour à 200)
+- Étapes rejouées après modification : `train`, puis `evaluate` ; étape non rejouée : `prepare`
+- Runs MLflow : `max_depth` ∈ {12, 6, 20} → 20 retenu (RMSE 16,42, MAE 12,91, R² 0,26)
+- Modèle enregistré : `steam-rating-model` v3, alias `@staging`
