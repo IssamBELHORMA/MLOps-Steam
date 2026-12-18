@@ -74,15 +74,17 @@ commité.
 
 ## 3. Environnement
 
-```bash
+Les commandes de ce README sont écrites pour **Windows PowerShell**.
+
+```powershell
 python -m venv .venv
-source .venv/Scripts/activate      # Git Bash (Windows) ; Linux/macOS : source .venv/bin/activate
+.venv\Scripts\Activate.ps1         # si bloqué : Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 pip install -r requirements.txt
 ```
 
 Vérifier :
 
-```bash
+```powershell
 dvc version
 mlflow --version
 kaggle --version
@@ -93,25 +95,25 @@ kaggle --version
 Source : Kaggle, [Steam Store Games (Clean dataset)](https://www.kaggle.com/datasets/nikdavis/steam-store-games).
 Le jeu de données est récupéré avec l'API Kaggle :
 
-```bash
-mkdir -p data/raw
+```powershell
+New-Item -ItemType Directory -Force data/raw
 kaggle datasets download -d nikdavis/steam-store-games -p data/raw --unzip
 # l'archive contient 6 CSV : seul steam.csv est utilisé, on supprime les autres
-rm data/raw/steam_description_data.csv data/raw/steam_media_data.csv \
-   data/raw/steam_requirements_data.csv data/raw/steam_support_info.csv \
+Remove-Item data/raw/steam_description_data.csv, data/raw/steam_media_data.csv,
+   data/raw/steam_requirements_data.csv, data/raw/steam_support_info.csv,
    data/raw/steamspy_tag_data.csv
 ```
 
 Vérifier :
 
-```bash
-wc -l data/raw/steam.csv           # 27 076 lignes (en-tête comprise)
-head -n 3 data/raw/steam.csv
+```powershell
+(Get-Content data/raw/steam.csv | Measure-Object -Line).Lines   # 27 076 lignes (en-tête comprise)
+Get-Content data/raw/steam.csv -TotalCount 3
 ```
 
 ## 5. Exécution sans DVC
 
-```bash
+```powershell
 python src/prepare.py      # -> data/processed/train.csv, test.csv
 python src/train.py        # -> models/model.pkl
 python src/evaluate.py     # -> metrics.json, reports/*.png
@@ -139,7 +141,7 @@ que si son RMSE est nettement inférieur à cette baseline.
 
 ### 6.1 Initialiser DVC et configurer le remote
 
-```bash
+```powershell
 dvc init
 dvc remote add -d local /tmp/dvc-storage
 dvc remote list
@@ -147,14 +149,13 @@ git add .dvc/ .dvcignore
 git commit -m "chore: initialise DVC + remote local"
 ```
 
-> Git Bash convertit `/tmp/...` en chemin Windows. Pour écrire littéralement
-> `/tmp/dvc-storage` dans `.dvc/config`, préfixer la commande :
-> `MSYS_NO_PATHCONV=1 dvc remote add -d local /tmp/dvc-storage`. Sous Windows,
-> DVC résout ce chemin en `C:\tmp\dvc-storage`.
+> Sous PowerShell, `/tmp/dvc-storage` est écrit tel quel dans `.dvc/config`.
+> Sous Windows, DVC résout ce chemin en `C:\tmp\dvc-storage`. Git Bash, en
+> revanche, convertit `/tmp/...` en chemin Windows (voir la section 9).
 
 ### 6.2 Versionner le dataset
 
-```bash
+```powershell
 dvc add data/raw/steam.csv
 git add data/raw/steam.csv.dvc data/raw/.gitignore
 git commit -m "data: versionne le dataset Steam"
@@ -163,7 +164,7 @@ dvc push
 
 Vérification :
 
-```bash
+```powershell
 dvc status                    # "Data and pipelines are up to date."
 cat data/raw/steam.csv.dvc    # md5 d24edebcee1b14996471fc75782cb597, 5 815 053 octets
 ```
@@ -181,7 +182,7 @@ Le pipeline `dvc.yaml` enchaîne trois étapes :
 | `train` | `python src/train.py` | `src/train.py`, `data/processed/train.csv` | `train.*` | `models/model.pkl` |
 | `evaluate` | `python src/evaluate.py` | `src/evaluate.py`, `models/model.pkl`, `data/processed/*.csv` | — | `metrics.json` (métrique), `reports/*.png` (plots) |
 
-```bash
+```powershell
 dvc repro
 dvc metrics show
 dvc dag
@@ -192,13 +193,23 @@ dvc push                      # envoie aussi data/processed, le modèle et les p
 
 ### 6.4 Démontrer la reproductibilité
 
-Modifier `train.n_estimators` dans `params.yaml` (200 → 400), puis :
+Modifier `train.n_estimators` dans `params.yaml` (200 → 400), puis rejouer :
 
-```bash
+```powershell
+$p = (Resolve-Path params.yaml).Path
+(Get-Content $p -Raw -Encoding UTF8) -replace 'n_estimators: 200', 'n_estimators: 400' | ForEach-Object { [IO.File]::WriteAllText($p, $_) }
+
 dvc status            # train : changed deps -> params.yaml : train.n_estimators
 dvc repro
 dvc metrics diff
+
+git checkout params.yaml   # retour à 200 arbres
+dvc repro                  # "Stage 'train' is cached - skipping run"
 ```
+
+> Ne pas utiliser `Set-Content` ou `Out-File` : sous PowerShell 5.1, ils
+> abîment les accents du fichier (encodage ANSI) ou ajoutent un BOM
+> (`-Encoding UTF8`). `[IO.File]::WriteAllText` écrit en UTF-8 sans BOM.
 
 | Métrique | HEAD (200 arbres) | 400 arbres | Écart |
 |---|---|---|---|
@@ -237,7 +248,7 @@ pose l'alias `@staging` dessus.
 
 Terminal 1 : serveur MLflow (reste ouvert) :
 
-```bash
+```powershell
 mlflow server --backend-store-uri sqlite:///mlflow.db --artifacts-destination ./mlruns --host 127.0.0.1 --port 5000 --workers 1
 ```
 
@@ -246,14 +257,19 @@ orphelins qui verrouillent `mlflow.db`).
 
 Terminal 2 : entraînements :
 
-```bash
-export MLFLOW_TRACKING_URI=http://127.0.0.1:5000                # Git Bash
-# $env:MLFLOW_TRACKING_URI="http://127.0.0.1:5000"              # PowerShell
-dvc repro prepare                # données préparées, si besoin
-python src/train_mlflow.py       # run 1 : train.max_depth = 12
-# modifier train.max_depth dans params.yaml (6, puis 20) et relancer : runs 2 et 3
-python src/train_mlflow.py
+```powershell
+.venv\Scripts\Activate.ps1
+$env:MLFLOW_TRACKING_URI = "http://127.0.0.1:5000"   # valable pour ce terminal uniquement
+dvc repro prepare                                    # données préparées, si besoin
+
+$p = (Resolve-Path params.yaml).Path
+foreach ($depth in 12, 6, 20) {                      # runs 1, 2 et 3
+    (Get-Content $p -Raw -Encoding UTF8) -replace 'max_depth: \d+', "max_depth: $depth" | ForEach-Object { [IO.File]::WriteAllText($p, $_) }
+    python src/train_mlflow.py
+}
 ```
+
+La boucle se termine sur `max_depth: 20`, la valeur retenue et commitée.
 
 UI : http://127.0.0.1:5000 → expérience `steam-rating-regression` → cocher
 les runs → **Compare**.
@@ -278,7 +294,7 @@ L'alias `@staging` pointe sur la dernière version enregistrée. Ici, c'est
 aussi la meilleure (v3). Si ce n'est pas le cas, on déplace l'alias à la main
 (décision humaine) :
 
-```bash
+```powershell
 python -c "from mlflow import MlflowClient; MlflowClient().set_registered_model_alias('steam-rating-model', 'staging', '3')"
 ```
 
