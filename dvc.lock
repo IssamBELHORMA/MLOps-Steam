@@ -1,0 +1,83 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps:
+    - path: data/raw/steam.csv
+      hash: md5
+      md5: d24edebcee1b14996471fc75782cb597
+      size: 5815053
+    - path: src/prepare.py
+      hash: md5
+      md5: ac1242f69861b2c0ab0979638aa2c861
+      size: 4051
+    params:
+      params.yaml:
+        prepare.min_ratings: 10
+        prepare.random_state: 42
+        prepare.test_size: 0.2
+        prepare.top_k: 20
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 94d717a9e7e7769e28a578cc5ddbf3d5.dir
+      size: 3368620
+      nfiles: 2
+  train:
+    cmd: python src/train.py
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: b154f16ebaa0c0e3a9be7ee568e95cf5
+      size: 2694010
+    - path: src/train.py
+      hash: md5
+      md5: 3d4732b49814aaee64fde64af92e2d66
+      size: 1253
+    params:
+      params.yaml:
+        train.max_depth: 12
+        train.min_samples_leaf: 5
+        train.n_estimators: 200
+        train.random_state: 42
+    outs:
+    - path: models/model.pkl
+      hash: md5
+      md5: 92ee6554eec80fb81db4a4b665e249d9
+      size: 17577089
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: f0e9c6b22a782eca08fa8dcdfa023a46
+      size: 674610
+    - path: data/processed/train.csv
+      hash: md5
+      md5: b154f16ebaa0c0e3a9be7ee568e95cf5
+      size: 2694010
+    - path: models/model.pkl
+      hash: md5
+      md5: 92ee6554eec80fb81db4a4b665e249d9
+      size: 17577089
+    - path: src/evaluate.py
+      hash: md5
+      md5: 900c8774255b6ce308c769cceea96784
+      size: 3044
+    outs:
+    - path: metrics.json
+      hash: md5
+      md5: 01bc061713978fdb61514d1da2f3dd4a
+      size: 90
+    - path: reports/feature_importance.png
+      hash: md5
+      md5: 53e9a2760d6d100b0bc3912b8de8d1ba
+      size: 51092
+    - path: reports/pred_vs_actual.png
+      hash: md5
+      md5: 54d1088c8febaed97f951bdb1088dff5
+      size: 98405
+    - path: reports/residuals.png
+      hash: md5
+      md5: 168dc423833909160d50cc48a3776882
+      size: 18669

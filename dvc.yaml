@@ -1,0 +1,39 @@
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps:
+      - src/prepare.py
+      - data/raw/steam.csv
+    params:
+      - prepare.test_size
+      - prepare.random_state
+      - prepare.min_ratings
+      - prepare.top_k
+    outs:
+      - data/processed
+  train:
+    cmd: python src/train.py
+    deps:
+      - src/train.py
+      - data/processed/train.csv
+    params:
+      - train.n_estimators
+      - train.max_depth
+      - train.min_samples_leaf
+      - train.random_state
+    outs:
+      - models/model.pkl
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+      - src/evaluate.py
+      - models/model.pkl
+      - data/processed/train.csv
+      - data/processed/test.csv
+    metrics:
+      - metrics.json:
+          cache: false
+    plots:
+      - reports/pred_vs_actual.png
+      - reports/residuals.png
+      - reports/feature_importance.png
