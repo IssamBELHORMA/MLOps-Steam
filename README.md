@@ -96,8 +96,10 @@ Le jeu de données est récupéré avec l'API Kaggle :
 ```bash
 mkdir -p data/raw
 kaggle datasets download -d nikdavis/steam-store-games -p data/raw --unzip
-# l'archive contient plusieurs CSV : seul steam.csv est utilisé
-find data/raw -type f ! -name 'steam.csv' -delete
+# l'archive contient 6 CSV : seul steam.csv est utilisé, on supprime les autres
+rm data/raw/steam_description_data.csv data/raw/steam_media_data.csv \
+   data/raw/steam_requirements_data.csv data/raw/steam_support_info.csv \
+   data/raw/steamspy_tag_data.csv
 ```
 
 Vérifier :
