@@ -36,15 +36,15 @@ stages:
       size: 1253
     params:
       params.yaml:
-        train.max_depth: 12
+        train.max_depth: 20
         train.min_samples_leaf: 5
         train.n_estimators: 200
         train.random_state: 42
     outs:
     - path: models/model.pkl
       hash: md5
-      md5: 92ee6554eec80fb81db4a4b665e249d9
-      size: 17577089
+      md5: c5323c45964f497a7c6c0dbd1dad9a77
+      size: 43319393
   evaluate:
     cmd: python src/evaluate.py
     deps:
@@ -58,8 +58,8 @@ stages:
       size: 2694010
     - path: models/model.pkl
       hash: md5
-      md5: 92ee6554eec80fb81db4a4b665e249d9
-      size: 17577089
+      md5: c5323c45964f497a7c6c0dbd1dad9a77
+      size: 43319393
     - path: src/evaluate.py
       hash: md5
       md5: 900c8774255b6ce308c769cceea96784
@@ -67,17 +67,17 @@ stages:
     outs:
     - path: metrics.json
       hash: md5
-      md5: 01bc061713978fdb61514d1da2f3dd4a
-      size: 90
+      md5: c625bce1f6ea6db6e613d59958881f59
+      size: 89
     - path: reports/feature_importance.png
       hash: md5
-      md5: 53e9a2760d6d100b0bc3912b8de8d1ba
-      size: 51092
+      md5: 0648e86c06386774ae83e11d5a0eacb8
+      size: 49051
     - path: reports/pred_vs_actual.png
       hash: md5
-      md5: 54d1088c8febaed97f951bdb1088dff5
-      size: 98405
+      md5: 7b56bdcab6563c7d6d0d6942cca8c96f
+      size: 100304
     - path: reports/residuals.png
       hash: md5
-      md5: 168dc423833909160d50cc48a3776882
-      size: 18669
+      md5: a0afe7155d9b84cee83148aee411632b
+      size: 18852
