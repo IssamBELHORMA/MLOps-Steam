@@ -80,7 +80,8 @@ def main() -> None:
     pred = model.predict(X)
 
     metrics = compute_metrics(y, pred, y_train_mean)
-    METRICS.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+    # newline="\n" : fichier identique sous Windows et Linux (hash dvc.lock stable)
+    METRICS.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8", newline="\n")
     save_plots(y, pred, model, X.columns.tolist())
     print(json.dumps(metrics))
 
