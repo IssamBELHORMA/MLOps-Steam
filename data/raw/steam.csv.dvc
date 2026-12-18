@@ -1,0 +1,5 @@
+outs:
+- md5: d24edebcee1b14996471fc75782cb597
+  size: 5815053
+  hash: md5
+  path: steam.csv
