@@ -1,0 +1,16 @@
+# --- Données & modélisation (src/prepare.py, src/train.py, src/evaluate.py) ---
+pandas==2.3.3
+numpy==2.3.0
+scikit-learn==1.8.0
+joblib==1.5.3
+PyYAML==6.0.3
+matplotlib==3.10.0
+
+# --- Suivi des expériences et registre de modèles ---
+mlflow==3.18.2
+
+# --- Versionnage des données et pipeline ---
+dvc==3.67.1
+
+# --- Téléchargement du dataset ---
+kaggle>=1.7,<3

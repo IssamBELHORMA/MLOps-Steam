@@ -1,0 +1,11 @@
+prepare:
+  test_size: 0.2
+  random_state: 42
+  min_ratings: 10     # jeux avec moins d'avis exclus (note trop bruitée)
+  top_k: 20           # nb de genres / catégories / tags encodés en multi-hot
+
+train:
+  n_estimators: 200
+  max_depth: 12
+  min_samples_leaf: 5
+  random_state: 42
